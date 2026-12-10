@@ -44,6 +44,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 import java.util.function.Supplier;
 
@@ -250,11 +251,32 @@ public record MinecraftMaven(
         if (version == null)
             throw new IllegalArgumentException("No version specified for Forge");
 
-        // Quick check of maven-metadata.xml to get a list of known MCPConfig versions
+        final class Lazy<T> implements Supplier<T> {
+            private Supplier<T> compute;
+            private T value;
+
+            private Lazy(Supplier<T> computeFunction) {
+                this.compute = computeFunction;
+                super();
+            }
+
+            @Override
+            public T get() {
+                if (value != null) return value;
+                value = compute.get();
+                compute = null;
+                return value;
+            }
+        }
+
+        // Setup checks of maven-metadata.xml for getting a list of known MCPConfig versions
         var maven = mcprepo.getCache().maven();
-        var mcpConfigVersions = new HashSet<>(maven.getVersions(MCP.artifact("1.21.11")));
-        mcpConfigVersions.remove("1.12.2"); // Force 1.12.2 to not use MCPConfig, instead using the legacy MCP toolchain
-        var mcpLegacyVersions = new HashSet<>(maven.getVersions(MCPLegacy.artifact("1.12.2")));
+        var mcpConfigVersions = new Lazy<>(() -> {
+            var versions = new HashSet<>(maven.getVersions(MCP.artifact("1.21.11")));
+            versions.remove("1.12.2"); // Force 1.12.2 to not use MCPConfig, instead using the legacy MCP toolchain
+            return versions;
+        });
+        var mcpLegacyVersions = new Lazy<>(() -> Set.copyOf(maven.getVersions(MCPLegacy.artifact("1.12.2"))));
         // Used while developing on maven local
         //mcpLegacyVersions.addAll(List.of("1.7.2", "1.7.10-pre4", "1.7.10"));
 
@@ -272,7 +294,7 @@ public record MinecraftMaven(
                     cver = MinecraftVersion.from(ver.id);
                     if (range != null && !range.contains(cver))
                         continue;
-                    if (cver.compareTo(MIN_OFFICIAL_MAPPINGS) < 0 && !mcpConfigVersions.contains(ver.id) && !mcpLegacyVersions.contains(ver.id))
+                    if (cver.compareTo(MIN_OFFICIAL_MAPPINGS) < 0 && !mcpConfigVersions.get().contains(ver.id) && !mcpLegacyVersions.get().contains(ver.id))
                         continue;
                 } catch (IllegalArgumentException e) {
                     // Invalid/unknown version, so skip.
@@ -286,12 +308,12 @@ public record MinecraftMaven(
                 var primary = getVanillaPrimary(mcprepo, ver.id);
                 var mappings = resolve(primary, ver.id);
 
-                if (mcpConfigVersions.contains(ver.id))
-                    artifacts = mcprepo.process(versioned, mappings, outputJson);
-                else if (mcpLegacyVersions.contains(ver.id))
-                    artifacts = mcprepo.processLegacy(versioned, mappings, outputJson);
-                else if (hasOfficialMappings(mcprepo, ver.id) || !MCPConfigRepo.isObfuscated(ver.id))
+                if (!MCPConfigRepo.isObfuscated(ver.id) || hasOfficialMappings(mcprepo, ver.id))
                     artifacts = mcprepo.processWithoutMcp(versioned, mappings, outputJson);
+                else if (mcpConfigVersions.get().contains(ver.id))
+                    artifacts = mcprepo.process(versioned, mappings, outputJson);
+                else if (mcpLegacyVersions.get().contains(ver.id))
+                    artifacts = mcprepo.processLegacy(versioned, mappings, outputJson);
                 else {
                     LOGGER.info("Skipping " + versioned + " no mcp config");
                     continue;
@@ -309,12 +331,12 @@ public record MinecraftMaven(
             var mappings = resolve(primary, mcVersion);
 
             List<PendingArtifact> artifacts = null;
-            if (mcpConfigVersions.contains(version))
-                artifacts = mcprepo.process(artifact, mappings, outputJson);
-            else if (mcpLegacyVersions.contains(version))
-                artifacts = mcprepo.processLegacy(artifact, mappings, outputJson);
-            else if (hasOfficialMappings(mcprepo, mcVersion) || !MCPConfigRepo.isObfuscated(mcVersion))
+            if (!MCPConfigRepo.isObfuscated(mcVersion) || hasOfficialMappings(mcprepo, mcVersion))
                 artifacts = mcprepo.processWithoutMcp(artifact, mappings, outputJson);
+            else if (mcpConfigVersions.get().contains(version))
+                artifacts = mcprepo.process(artifact, mappings, outputJson);
+            else if (mcpLegacyVersions.get().contains(version))
+                artifacts = mcprepo.processLegacy(artifact, mappings, outputJson);
             else
                 throw new IllegalStateException("Can not process " + artifact + " as it does not have a MCPConfig, MCPLegacy, or official mappings");
 
