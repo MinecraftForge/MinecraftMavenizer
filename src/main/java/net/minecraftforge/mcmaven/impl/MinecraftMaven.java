@@ -308,10 +308,10 @@ public record MinecraftMaven(
                 var primary = getVanillaPrimary(mcprepo, ver.id);
                 var mappings = resolve(primary, ver.id);
 
-                if (!MCPConfigRepo.isObfuscated(ver.id) || hasOfficialMappings(mcprepo, ver.id))
-                    artifacts = mcprepo.processWithoutMcp(versioned, mappings, outputJson);
-                else if (mcpConfigVersions.get().contains(ver.id))
+                if (mcpConfigVersions.get().contains(ver.id))
                     artifacts = mcprepo.process(versioned, mappings, outputJson);
+                else if (!MCPConfigRepo.isObfuscated(ver.id) || hasOfficialMappings(mcprepo, ver.id))
+                    artifacts = mcprepo.processWithoutMcp(versioned, mappings, outputJson);
                 else if (mcpLegacyVersions.get().contains(ver.id))
                     artifacts = mcprepo.processLegacy(versioned, mappings, outputJson);
                 else {
@@ -331,10 +331,10 @@ public record MinecraftMaven(
             var mappings = resolve(primary, mcVersion);
 
             List<PendingArtifact> artifacts = null;
-            if (!MCPConfigRepo.isObfuscated(mcVersion) || hasOfficialMappings(mcprepo, mcVersion))
-                artifacts = mcprepo.processWithoutMcp(artifact, mappings, outputJson);
-            else if (mcpConfigVersions.get().contains(version))
+            if (mcpConfigVersions.get().contains(version))
                 artifacts = mcprepo.process(artifact, mappings, outputJson);
+            else if (!MCPConfigRepo.isObfuscated(mcVersion) || hasOfficialMappings(mcprepo, mcVersion))
+                artifacts = mcprepo.processWithoutMcp(artifact, mappings, outputJson);
             else if (mcpLegacyVersions.get().contains(version))
                 artifacts = mcprepo.processLegacy(artifact, mappings, outputJson);
             else
