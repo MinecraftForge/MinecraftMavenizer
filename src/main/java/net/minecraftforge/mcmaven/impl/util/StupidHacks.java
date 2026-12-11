@@ -273,6 +273,13 @@ public class StupidHacks {
         return artifact;
     }
 
+    // Intentionally removes 1.12.2 from MCPConfig versions even though MCPConfig has one,
+    // so that old behavior is maintained.
+    public static void filterVersionList(Artifact artifact, List<String> versions) {
+        if ("de.oceanlabs.mcp".equals(artifact.getGroup()) && "mcp_config".equals(artifact.getName()))
+            versions.remove("1.12.2");
+    }
+
 
     // Old versions of MCPConfig or other data driven systems may reference servers that have moved
     // This is a centralized place to fix all that

@@ -7,6 +7,7 @@ package net.minecraftforge.mcmaven.impl.cache;
 import net.minecraftforge.mcmaven.impl.Mavenizer;
 import net.minecraftforge.mcmaven.impl.util.Artifact;
 import net.minecraftforge.mcmaven.impl.util.ComparableVersion;
+import net.minecraftforge.mcmaven.impl.util.StupidHacks;
 import net.minecraftforge.util.download.DownloadUtils;
 import net.minecraftforge.util.hash.HashFunction;
 import net.minecraftforge.mcmaven.impl.util.Util;
@@ -290,16 +291,83 @@ public sealed class MavenCache permits MinecraftMavenCache {
 
     /**
      * @param artifact The artifact
-     * @return All the available versions of the artifact
+     * @return A lazy view of the available versions of the artifact
      */
-    public List<String> getVersions(Artifact artifact) {
-        File meta = downloadMeta(artifact);
+    public Versions getVersions(Artifact artifact) {
+        return new Versions(artifact);
+    }
+
+    /**
+     * A lazy view of the versions of a maven artifact, as returned by {@link #getVersions(Artifact)}.
+     * <p>
+     * {@link #entries()} resolves the live version list from the repository through the cache on
+     * first use, dropping the cached list so both are never held at once. {@link #has(String)}
+     * checks the cached {@code maven-metadata.xml} on disk first, so a version that is already
+     * listed in the cache resolves with zero network calls, falling back to the live list only
+     * when the version is absent from the cache.
+     * <p>
+     * Versions rejected by {@link StupidHacks#filterVersionList(Artifact, List)} (eg: 1.12.2)
+     * are removed from the list entirely, so both {@link #entries()} and {@link #has(String)}
+     * treat them as absent.
+     */
+    public final class Versions {
+        private final Artifact artifact;
+        private List<String> live;
+        private List<String> cached;
+
+        private Versions(Artifact artifact) {
+            this.artifact = artifact;
+        }
+
+        /**
+         * @return The live version list of the artifact, resolved on first use
+         */
+        public List<String> entries() {
+            if (this.live == null) {
+                this.live = parseMetadata(this.artifact, downloadMeta(this.artifact));
+                // The live list fully supersedes the cached one, drop it to save memory
+                this.cached = null;
+            }
+            return this.live;
+        }
+
+        /**
+         * @param version The version to check
+         * @return True if the version exists for the artifact
+         */
+        public boolean has(String version) {
+            if (this.live != null)
+                return this.live.contains(version);
+
+            if (this.cached == null) {
+                var meta = new File(MavenCache.this.cache, this.artifact.getGroup().replace('.', '/') + '/' + this.artifact.getName() + "/maven-metadata.xml");
+                this.cached = meta.exists() ? parseMetadata(this.artifact, meta) : List.of();
+            }
+
+            if (this.cached.contains(version)) {
+                LOGGER.debug("Version " + version + " found in cached metadata for " + this.artifact.getGroup() + ':' + this.artifact.getName() + ", no network needed");
+                return true;
+            }
+
+            return this.entries().contains(version);
+        }
+    }
+
+    /**
+     * Parses the list of versions from a maven-metadata.xml file.
+     *
+     * @param artifact The artifact the metadata belongs to
+     * @param meta     The maven-metadata.xml file
+     * @return The versions listed in the file, in document order, minus any filtered by {@link StupidHacks#filterVersionList(Artifact, List)}
+     */
+    private static List<String> parseMetadata(Artifact artifact, File meta) {
         try (InputStream input = new FileInputStream(meta)) {
             Document doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(input);
             NodeList lst = doc.getElementsByTagName("version");
             List<String> ret = new ArrayList<>();
             for (int x = 0; x < lst.getLength(); x++)
                 ret.add(lst.item(x).getTextContent());
+            StupidHacks.filterVersionList(artifact, ret);
             return ret;
         } catch (SAXException | IOException | ParserConfigurationException e) {
             throw new RuntimeException("Failed to parse " + meta.getAbsolutePath(), e);
@@ -315,7 +383,7 @@ public sealed class MavenCache permits MinecraftMavenCache {
             throw new IllegalArgumentException("Can not resolve null version: " + artifact);
 
         if (version.endsWith("+")) {
-            var versions = getVersions(artifact);
+            var versions = getVersions(artifact).entries();
 
             if (version.length() > 1) {
                 var prefix = version.substring(0, version.length() - 1);

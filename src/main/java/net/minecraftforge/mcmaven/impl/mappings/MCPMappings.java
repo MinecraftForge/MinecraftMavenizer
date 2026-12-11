@@ -91,7 +91,7 @@ public class MCPMappings extends Mappings {
             if (this.version().indexOf('-') == -1 && e instanceof FileNotFoundException) {
                 List<String> versions = null;
                 try {
-                    versions = maven.getVersions(artifact);
+                    versions = maven.getVersions(artifact).entries();
                 } catch (Exception _) {
                     // Whelp we couldn't find the version list to provide a useful hint, so just fall back to the normal error
                     return Util.sneak(e);
