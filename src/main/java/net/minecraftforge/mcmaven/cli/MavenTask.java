@@ -40,14 +40,14 @@ class MavenTask {
             "Directory to store data needed for this program")
             .withRequiredArg().ofType(File.class).defaultsTo(new File("cache"));
 
-        // per-projct cache directory, This is where all the post processed files are cached
+        // per-project cache directory, This is where all the post processed files are cached
         var localCacheO = parser.accepts("local-cache",
             "Directory to store the project specific cache files, opposed to the global cache")
             .withRequiredArg().ofType(File.class).defaultsTo(new File("cache/local"));
 
         // jdk cache directory
         var jdkCacheO = parser.accepts("jdk-cache",
-            "Directory to store jdks downloaded from the disoco api")
+            "Directory to store jdks downloaded from the disco api")
             .withRequiredArg().ofType(File.class).defaultsTo(new File("cache/jdks"));
 
         // artifact version (NOT "display the program version")
@@ -106,13 +106,13 @@ class MavenTask {
             "Declares sources and javadoc jars as global variants, no matter the mapping version. This is used to work around gradle/gradle#35065");
 
         var disableGradleO = parser.accepts("disable-gradle",
-            "Disabels the gradle module file, and writes all mappings to the main artifact files.");
+            "Disables the gradle module file, and writes all mappings to the main artifact files.");
 
         var stubO = parser.accepts("stub",
-            "Runs any generated jar through a stub tool, deleteing data files and stubing all class files. The resulting jar can be compiled against but is non-functional.");
+            "Runs any generated jar through a stub tool, deleting data files and stubbing all class files. The resulting jar can be compiled against but is non-functional.");
 
         var accessTransformerO = parser.accepts("access-transformer",
-            "An AccessTransformer config to apply to the artifacts have been built. This is a work around for Gradle's broken ArtifactTransformer system. https://github.com/MinecraftForge/ForgeGradle/issues/1023")
+            "An AccessTransformer config to apply to the artifacts that have been built. This is a work around for Gradle's broken ArtifactTransformer system. https://github.com/MinecraftForge/ForgeGradle/issues/1023")
             .withRequiredArg().ofType(File.class);
 
         var facadeConfigO = parser.accepts("facade-config",

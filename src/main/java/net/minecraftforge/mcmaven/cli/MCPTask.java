@@ -89,7 +89,7 @@ class MCPTask {
 
         // jdk cache directory
         var jdkCacheO = parser.accepts("jdk-cache",
-            "Directory to store jdks downloaded from the disoco api")
+            "Directory to store jdks downloaded from the disco api")
             .withRequiredArg().ofType(File.class).defaultsTo(new File("cache/jdks"));
 
         // ignore caches, currently only invalidates HashStore entries

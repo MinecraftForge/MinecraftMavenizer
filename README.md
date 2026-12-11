@@ -5,15 +5,15 @@ A pure-blooded Java tool to generate a maven repository for Minecraft artifacts.
 
 ## Preamble
 
-Due to Minecraft being closed source, and (previously) obfusicated it can not be used directly as a library in the form that Mojang releases it.
-This is designed to be a stand alone tool that will generate a directory that is suitable to be used as a maven respository containing Minecraft related artifacts.
-The basic conept is to replace the hacks into Gradle's internals that our ForgeGradle tool was reqired to do. In doing so disconnects the core functionality from Gradle, 
+Due to Minecraft being closed source, and (previously) obfuscated it can not be used directly as a library in the form that Mojang releases it.
+This is designed to be a stand alone tool that will generate a directory that is suitable to be used as a maven repository containing Minecraft related artifacts.
+The basic concept is to replace the hacks into Gradle's internals that our ForgeGradle tool was required to do. In doing so disconnects the core functionality from Gradle, 
 allowing it to be more stable considering how much Gradle likes to change its 'best practices'.
 
 This tool is designed as a executable jar, **not** a library that can be referenced by other java code. As such the only 'public api' is the command line arguments.
 As such anything that can call a executable jar, should be able to use this. Opening the possibility for usage in other build systems such as maven. This is not tested, and may need additional changes. If people want to use this tool in other build systems. Please feel encouraged to file an issue or pull request.
 
-#### Broad Features
+### Broad Features
   - Functional:
     - MCPConfig based artifacts: Vanilla Minecraft (1.12.2+)
     - ForgeGradle 1 Forge Libraries: 1.7.2 -> 1.7.10 and some builds of 1.6.4
@@ -29,7 +29,7 @@ As such anything that can call a executable jar, should be able to use this. Ope
 
 ## Usage
 
-Minecraft Mavenizer is a standalone Java tool that can be invoked through the command line. Here is an example:
+Minecraft Mavenizer is a standalone Java tool that can be invoked through the command line. It requires **Java 25** (the build's declared toolchain); on an older runtime the jar fails with a "class file version 69.0" error.
 
 ```shell
 java -jar minecraft-maven.jar --version 1.21.3-53.0.25
@@ -76,7 +76,7 @@ Supported Artifacts:
 
 Supported Mapping Channels:
   - `official`: Official mappings provided by Mojang, located by the launcher's version.json file. Only available for versions Mojang has released the mappings for.
-  - `notch`: Also known as obfusicated, the raw names of the class as Mojang released them. Note: Mojang is intending to remove obfusication, so for versions that don't have obf, `notch` will not be supported.
+  - `notch`: Also known as obfuscated, the raw names of the class as Mojang released them. Note: Mojang is intending to remove obfuscation, so for versions that don't have obf, `notch` will not be supported.
   - `srg` or `searge`: The intermediate names used by MCPConfig to make the code readable. One step above `notch`.
   - `parchment`: A layer over the `official` mappings that add parameter names, and javadoc. See https://parchmentmc.org/
 
